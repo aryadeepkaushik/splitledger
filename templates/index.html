@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>SplitLedger v3 — Personal Finance &amp; Group Bill Splitter</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo.svg') }}" />
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div id="vanta-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="{{ url_for('static', filename='logo.svg') }}" alt="SplitLedger" class="brand-logo" />
+        <div>
+          <div class="brand-name">SplitLedger <span class="badge-v3">v3</span></div>
+          <div class="brand-sub">Splitwise Parity &amp; Pro Ledger</div>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <button class="nav-btn active" data-tab="dashboard" title="Shortcut: D">Dashboard</button>
+        <button class="nav-btn" data-tab="groups" title="Shortcut: G">Groups</button>
+        <button class="nav-btn" data-tab="friends" title="Shortcut: F">Friends</button>
+        <button class="nav-btn" data-tab="settings" title="Shortcut: S">Settings</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <select id="activeUserSelect" class="select-sm" aria-label="Active profile" title="Switch active user"></select>
+        <button id="calcOpenBtn" class="icon-btn" title="Split Calculator (C)">÷</button>
+        <button id="printBtn" class="icon-btn" title="Print Report">🖨</button>
+        <button id="fxToggleBtn" class="icon-btn active" title="Toggle Motion FX">✦</button>
+        <button id="themeToggleBtn" class="icon-btn" title="Toggle Light/Dark Theme">◐</button>
+      </div>
+    </header>
+
+    <!-- Overall Cross-Group Balance Banner -->
+    <section class="balance-banner card spotlight" id="overallBanner">
+      <div class="banner-stat">
+        <span class="banner-label">You are owed</span>
+        <strong class="banner-val positive" id="overallOwed">₹0.00</strong>
+      </div>
+      <div class="banner-divider"></div>
+      <div class="banner-stat">
+        <span class="banner-label">You owe</span>
+        <strong class="banner-val negative" id="overallOwe">₹0.00</strong>
+      </div>
+      <div class="banner-divider"></div>
+      <div class="banner-stat">
+        <span class="banner-label">Net Balance (Groups + Friends)</span>
+        <strong class="banner-val" id="overallNet">₹0.00</strong>
+      </div>
+      <div class="banner-insights" id="insightsContainer"></div>
+    </section>
+
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <main id="tab-dashboard" class="tab-view active">
+      <div class="toolbar-row">
+        <div>
+          <h1 class="page-title">Personal Dashboard</h1>
+          <p class="page-sub">Track income, spending, recurring bills, and savings trends.</p>
+        </div>
+        <div class="toolbar-controls">
+          <input type="month" id="monthPicker" class="input-sm" />
+          <a id="exportPersonalCsvBtn" class="btn btn-ghost" href="/api/personal/export.csv">Export CSV</a>
+        </div>
+      </div>
+
+      <!-- KPI Grid -->
+      <section class="kpi-grid">
+        <div class="card spotlight kpi-card">
+          <div class="kpi-label">Month Spent</div>
+          <div class="kpi-value" id="kpiSpent">₹0.00</div>
+          <div class="kpi-meta" id="kpiBudgetMeta">Budget: ₹0.00</div>
+          <div class="progress-track"><div class="progress-fill" id="kpiBudgetBar"></div></div>
+        </div>
+        <div class="card spotlight kpi-card">
+          <div class="kpi-label">Month Income</div>
+          <div class="kpi-value positive" id="kpiIncome">₹0.00</div>
+          <div class="kpi-meta">Allowance, salary &amp; refunds</div>
+        </div>
+        <div class="card spotlight kpi-card">
+          <div class="kpi-label">Net Savings</div>
+          <div class="kpi-value" id="kpiSavings">₹0.00</div>
+          <div class="kpi-meta">Income − Expenses</div>
+        </div>
+        <div class="card spotlight kpi-card">
+          <div class="kpi-label">Effective Budget</div>
+          <div class="kpi-value" id="kpiEffectiveBudget">₹0.00</div>
+          <div class="kpi-meta" id="kpiRolloverMeta">Rollover: Off</div>
+        </div>
+      </section>
+
+      <!-- Charts Row -->
+      <section class="two-col">
+        <div class="card spotlight">
+          <div class="card-head">
+            <h2>6-Month Spending Trend</h2>
+          </div>
+          <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+        </div>
+        <div class="card spotlight">
+          <div class="card-head">
+            <h2>Category Breakdown</h2>
+          </div>
+          <div class="chart-wrap"><canvas id="categoryChart"></canvas></div>
+        </div>
+      </section>
+
+      <!-- Add Expense + Income & Recurring -->
+      <section class="two-col">
+        <div class="card spotlight">
+          <div class="card-head"><h2>Add Personal Expense</h2></div>
+          <form id="personalExpenseForm" class="form-grid">
+            <input type="text" id="pTitle" placeholder="Title (e.g. Swiggy Dinner)" required class="span-2" />
+            <select id="pCategory" required>
+              <option>Food</option><option>Transport</option><option>Hostel/Rent</option>
+              <option>Utilities</option><option>Shopping</option><option>Entertainment</option>
+              <option>Study</option><option>Other</option>
+            </select>
+            <div class="inline-row">
+              <select id="pCurrency" class="select-curr">
+                <option value="INR">INR</option>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="GBP">GBP</option>
+              </select>
+              <input type="number" id="pAmount" step="0.01" min="0.01" placeholder="Amount" required />
+            </div>
+            <input type="date" id="pDate" required />
+            <input type="text" id="pNotes" placeholder="Notes (optional)" />
+            <div class="span-2 fx-hint" id="pFxHint"></div>
+            <button type="submit" class="btn btn-primary span-2">+ Add Expense</button>
+          </form>
+        </div>
+
+        <div class="stack-col">
+          <!-- Income Tracker -->
+          <div class="card spotlight">
+            <div class="card-head"><h2>Income Tracker</h2></div>
+            <form id="incomeForm" class="inline-form">
+              <input type="text" id="incTitle" placeholder="Source (e.g. Stipend)" required />
+              <input type="number" id="incAmount" step="0.01" min="0.01" placeholder="₹ Amount" required />
+              <input type="date" id="incDate" required />
+              <button type="submit" class="btn btn-secondary btn-sm">Add</button>
+            </form>
+            <ul id="incomeList" class="compact-list"></ul>
+          </div>
+
+          <!-- Recurring Bills -->
+          <div class="card spotlight">
+            <div class="card-head"><h2>Recurring Bills</h2></div>
+            <form id="recurringForm" class="inline-form">
+              <input type="text" id="recTitle" placeholder="Bill (e.g. Wi-Fi)" required />
+              <select id="recCategory">
+                <option>Utilities</option><option>Hostel/Rent</option><option>Entertainment</option><option>Other</option>
+              </select>
+              <input type="number" id="recAmount" step="0.01" min="0.01" placeholder="₹" required />
+              <input type="number" id="recDay" min="1" max="31" value="1" title="Day of month" class="input-day" />
+              <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+            </form>
+            <ul id="recurringList" class="compact-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Category Budgets -->
+      <section class="card spotlight" id="catBudgetCard">
+        <div class="card-head"><h2>Category Budget Caps</h2></div>
+        <div id="categoryBudgetBars" class="cat-budget-grid"></div>
+      </section>
+
+      <!-- Personal Expenses Table -->
+      <section class="card spotlight">
+        <div class="card-head wrap-head">
+          <h2>Personal Ledger</h2>
+          <div class="filter-row">
+            <input type="search" id="pSearch" placeholder="Search (/)" class="input-sm" />
+            <select id="pFilterCat" class="select-sm">
+              <option value="All">All Categories</option>
+              <option>Food</option><option>Transport</option><option>Hostel/Rent</option>
+              <option>Utilities</option><option>Shopping</option><option>Entertainment</option>
+              <option>Study</option><option>Other</option>
+            </select>
+            <select id="pSort" class="select-sm">
+              <option value="date_desc">Newest First</option>
+              <option value="date_asc">Oldest First</option>
+              <option value="amount_desc">Highest Amount</option>
+              <option value="amount_asc">Lowest Amount</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th><th>Title</th><th>Category</th><th>Amount</th><th>Receipt</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="personalExpensesBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== GROUPS VIEW ==================== -->
+    <main id="tab-groups" class="tab-view">
+      <div class="toolbar-row">
+        <div>
+          <h1 class="page-title">Group Bill Splitting</h1>
+          <p class="page-sub">Multi-payer, itemized, percentage, shares, adjustment splits &amp; UPI settlements.</p>
+        </div>
+        <div class="toolbar-controls">
+          <button id="toggleArchivedBtn" class="btn btn-ghost">Show Archived</button>
+          <button id="openCreateGroupBtn" class="btn btn-primary">+ New Group</button>
+        </div>
+      </div>
+
+      <div class="groups-layout">
+        <aside class="card spotlight groups-sidebar">
+          <div class="card-head"><h2 id="groupsListTitle">Active Groups</h2></div>
+          <div id="groupsList" class="groups-list"></div>
+        </aside>
+
+        <section class="group-detail-area" id="groupDetailArea">
+          <div class="card spotlight empty-state" id="groupEmptyState">
+            <p>Select a group on the left or create a new one to start splitting bills.</p>
+          </div>
+
+          <div id="groupDetailContent" class="hidden">
+            <div class="card spotlight">
+              <div class="card-head wrap-head">
+                <div class="group-title-wrap">
+                  <span id="gIcon" class="group-emoji">👥</span>
+                  <div>
+                    <h2 id="gName">Group Name</h2>
+                    <p id="gDesc" class="muted"></p>
+                  </div>
+                </div>
+                <div class="toolbar-controls">
+                  <label class="toggle-chip" title="Minimize number of settlement transfers">
+                    <input type="checkbox" id="simplifyDebtsToggle" /> Simplify Debts
+                  </label>
+                  <button id="openAddBillBtn" class="btn btn-primary btn-sm">+ Add Bill</button>
+                  <a id="exportGroupCsvBtn" class="btn btn-ghost btn-sm" href="#">CSV</a>
+                  <button id="archiveGroupBtn" class="btn btn-ghost btn-sm">Archive</button>
+                  <button id="deleteGroupBtn" class="btn btn-danger btn-sm">Delete</button>
+                </div>
+              </div>
+              <div class="group-meta-bar">
+                <span>Total Group Spend: <strong id="gTotalSpend">₹0.00</strong></span>
+                <span id="gMembersPills" class="pill-row"></span>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="card spotlight">
+                <div class="card-head"><h3>Member Balances</h3></div>
+                <div id="gBalancesList" class="balances-list"></div>
+              </div>
+              <div class="card spotlight">
+                <div class="card-head"><h3>Suggested Settlements</h3></div>
+                <div id="gTransfersList" class="transfers-list"></div>
+              </div>
+            </div>
+
+            <div class="card spotlight">
+              <div class="card-head"><h3>Shared Bills</h3></div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Date</th><th>Title</th><th>Paid By</th><th>Split</th><th>Amount</th><th>Actions</th></tr>
+                  </thead>
+                  <tbody id="gExpensesBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="card spotlight">
+                <div class="card-head"><h3>Settlement History</h3></div>
+                <ul id="gSettlementsList" class="compact-list"></ul>
+              </div>
+              <div class="card spotlight">
+                <div class="card-head"><h3>Activity Log</h3></div>
+                <ul id="gAuditList" class="compact-list"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== FRIENDS 1-ON-1 VIEW ==================== -->
+    <main id="tab-friends" class="tab-view">
+      <div class="toolbar-row">
+        <div>
+          <h1 class="page-title">Friend-to-Friend Splits</h1>
+          <p class="page-sub">Quick 50/50 IOUs outside of any group. Included in your overall net balance.</p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card spotlight">
+          <div class="card-head"><h2>Add 1-on-1 Expense</h2></div>
+          <form id="friendExpenseForm" class="form-grid">
+            <select id="fFriendSelect" required></select>
+            <select id="fPaidBySelect" required></select>
+            <input type="text" id="fTitle" placeholder="What was it for? (e.g. Coffee)" required class="span-2" />
+            <select id="fCategory">
+              <option>Food</option><option>Transport</option><option>Shopping</option>
+              <option>Entertainment</option><option>Study</option><option>Other</option>
+            </select>
+            <input type="number" id="fAmount" step="0.01" min="0.01" placeholder="Total ₹ Amount" required />
+            <input type="date" id="fDate" required />
+            <input type="text" id="fNotes" placeholder="Notes (optional)" />
+            <button type="submit" class="btn btn-primary span-2">+ Split 50/50</button>
+          </form>
+        </div>
+
+        <div class="card spotlight">
+          <div class="card-head"><h2>1-on-1 Ledger</h2></div>
+          <ul id="friendExpensesList" class="compact-list"></ul>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== SETTINGS VIEW ==================== -->
+    <main id="tab-settings" class="tab-view">
+      <div class="toolbar-row">
+        <div>
+          <h1 class="page-title">Settings &amp; Backup</h1>
+          <p class="page-sub">Manage budgets, people, UPI IDs, account security, and full JSON backups.</p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card spotlight">
+          <div class="card-head"><h2>Monthly Budget &amp; Rollover</h2></div>
+          <form id="budgetForm" class="form-grid">
+            <input type="number" id="setMonthlyBudget" step="0.01" min="0" placeholder="Monthly Budget (₹)" required class="span-2" />
+            <label class="toggle-chip span-2">
+              <input type="checkbox" id="setBudgetRollover" /> Roll over unused budget from previous month
+            </label>
+            <button type="submit" class="btn btn-primary span-2">Save Budget</button>
+          </form>
+
+          <hr class="sep" />
+          <div class="card-head"><h3>Category Caps</h3></div>
+          <form id="catBudgetsForm" class="form-grid" style="grid-template-columns:1fr 1fr;">
+            <div id="catBudgetInputs" class="span-2 form-grid"></div>
+            <button type="submit" class="btn btn-secondary span-2">Save Category Caps</button>
+          </form>
+        </div>
+
+        <div class="stack-col">
+          <div class="card spotlight">
+            <div class="card-head"><h2>Account &amp; Security</h2></div>
+            <div id="authStatus" class="muted" style="margin-bottom:0.65rem;">Not signed in (local mode).</div>
+            <form id="authForm" class="form-grid">
+              <input type="text" id="authName" placeholder="Name (for register)" />
+              <input type="email" id="authEmail" placeholder="Email" required />
+              <input type="password" id="authPassword" placeholder="Password (min 4)" required class="span-2" />
+              <button type="button" id="loginBtn" class="btn btn-primary">Sign In</button>
+              <button type="button" id="registerBtn" class="btn btn-secondary">Register</button>
+            </form>
+            <div id="signedInControls" class="hidden" style="margin-top:0.75rem;">
+              <form id="changePasswordForm" class="inline-form">
+                <input type="password" id="newPasswordInput" placeholder="New password (min 4)" required />
+                <button type="submit" class="btn btn-secondary btn-sm">Update Password</button>
+              </form>
+              <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm" style="margin-top:0.5rem;">Sign Out</button>
+            </div>
+          </div>
+
+          <div class="card spotlight">
+            <div class="card-head"><h2>Backup &amp; Restore</h2></div>
+            <div class="toolbar-controls">
+              <a href="/api/backup" class="btn btn-primary">Download JSON Backup</a>
+              <label class="btn btn-ghost file-btn">
+                Restore JSON
+                <input type="file" id="restoreFileInput" accept=".json,application/json" hidden />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card spotlight">
+        <div class="card-head"><h2>Manage People &amp; UPI IDs</h2></div>
+        <form id="addUserForm" class="inline-form" style="margin-bottom:0.9rem;">
+          <input type="text" id="newUserName" placeholder="Name" required />
+          <input type="email" id="newUserEmail" placeholder="Email" required />
+          <input type="text" id="newUserUpi" placeholder="UPI ID (e.g. name@oksbi)" />
+          <button type="submit" class="btn btn-primary btn-sm">+ Add Person</button>
+        </form>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Email</th><th>UPI ID</th><th>Actions</th></tr></thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Create Group Modal -->
+  <div id="createGroupModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head"><h3>Create Group</h3><button class="icon-btn" data-close="createGroupModal">✕</button></div>
+      <form id="createGroupForm" class="form-grid">
+        <input type="text" id="cgName" placeholder="Group Name (e.g. Goa Trip)" required />
+        <input type="text" id="cgIcon" placeholder="Emoji Icon" value="🧳" maxlength="4" />
+        <input type="text" id="cgDesc" placeholder="Description (optional)" class="span-2" />
+        <div class="span-2">
+          <div class="label-sm">Select Members (at least 2)</div>
+          <div id="cgMembersCheckboxes" class="checkbox-grid"></div>
+        </div>
+        <label class="toggle-chip span-2"><input type="checkbox" id="cgSimplify" checked /> Simplify debts automatically</label>
+        <button type="submit" class="btn btn-primary span-2">Create Group</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Group Bill Modal -->
+  <div id="addBillModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-head"><h3>Add Group Bill</h3><button class="icon-btn" data-close="addBillModal">✕</button></div>
+      <form id="addBillForm" class="form-grid">
+        <input type="text" id="bTitle" placeholder="Bill title (e.g. Beach Shack Dinner)" required class="span-2" />
+        <select id="bCategory">
+          <option>Food</option><option>Transport</option><option>Hostel/Rent</option>
+          <option>Utilities</option><option>Shopping</option><option>Entertainment</option>
+          <option>Study</option><option>Other</option>
+        </select>
+        <div class="inline-row">
+          <select id="bCurrency" class="select-curr">
+            <option value="INR">INR</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option>
+          </select>
+          <input type="number" id="bAmount" step="0.01" min="0.01" placeholder="Total Amount" required />
+        </div>
+        <input type="date" id="bDate" required />
+        <input type="text" id="bNotes" placeholder="Notes (optional)" />
+
+        <div class="span-2 payer-box">
+          <div class="inline-between">
+            <span class="label-sm">Who paid?</span>
+            <label class="toggle-chip"><input type="checkbox" id="multiPayerToggle" /> Multiple payers</label>
+          </div>
+          <select id="bPaidBy"></select>
+          <div id="multiPayerInputs" class="hidden split-inputs-grid"></div>
+        </div>
+
+        <div class="span-2">
+          <div class="label-sm">Split Method</div>
+          <div class="split-tabs" id="splitTabs">
+            <button type="button" class="split-tab active" data-split="equal">Equal</button>
+            <button type="button" class="split-tab" data-split="exact">Exact</button>
+            <button type="button" class="split-tab" data-split="percentage">%</button>
+            <button type="button" class="split-tab" data-split="shares">Shares</button>
+            <button type="button" class="split-tab" data-split="adjustment">± Adj</button>
+            <button type="button" class="split-tab" data-split="itemized">Itemized</button>
+          </div>
+          <div id="splitParticipantsWrap" class="split-inputs-grid"></div>
+          <div id="itemizedWrap" class="hidden">
+            <div id="itemizedRows" class="itemized-rows"></div>
+            <button type="button" id="addItemRowBtn" class="btn btn-ghost btn-sm" style="margin-top:0.5rem;">+ Add Line Item</button>
+            <p class="fx-hint">Any difference between item sum and total bill (tax/tip) is distributed proportionally.</p>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary span-2">Save Bill</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Expense Modal -->
+  <div id="editExpenseModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head"><h3>Edit Expense</h3><button class="icon-btn" data-close="editExpenseModal">✕</button></div>
+      <form id="editExpenseForm" class="form-grid">
+        <input type="hidden" id="editExpId" />
+        <input type="text" id="editExpTitle" required class="span-2" />
+        <select id="editExpCategory">
+          <option>Food</option><option>Transport</option><option>Hostel/Rent</option>
+          <option>Utilities</option><option>Shopping</option><option>Entertainment</option>
+          <option>Study</option><option>Other</option>
+        </select>
+        <input type="number" id="editExpAmount" step="0.01" min="0.01" required />
+        <input type="date" id="editExpDate" required />
+        <input type="text" id="editExpNotes" placeholder="Notes" />
+        <button type="submit" class="btn btn-primary span-2">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Comments Modal -->
+  <div id="commentsModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head"><h3 id="commentsTitle">Bill Comments</h3><button class="icon-btn" data-close="commentsModal">✕</button></div>
+      <ul id="commentsList" class="compact-list" style="max-height:240px;overflow-y:auto;margin-bottom:0.75rem;"></ul>
+      <form id="addCommentForm" class="inline-form">
+        <input type="text" id="commentBodyInput" placeholder="Write a comment..." required />
+        <button type="submit" class="btn btn-primary btn-sm">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- UPI QR Modal -->
+  <div id="upiModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="text-align:center;">
+      <div class="modal-head"><h3>UPI Settlement</h3><button class="icon-btn" data-close="upiModal">✕</button></div>
+      <p id="upiText" style="margin-bottom:0.6rem;"></p>
+      <div id="upiQrBox" class="upi-qr-box"></div>
+      <div class="code-pill" id="upiUriText"></div>
+      <div class="toolbar-controls" style="justify-content:center;margin-top:0.85rem;">
+        <a id="upiDeepLink" class="btn btn-primary btn-sm" href="#">Open UPI App</a>
+        <button id="copyUpiBtn" class="btn btn-ghost btn-sm" type="button">Copy UPI ID</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Split Calculator Modal -->
+  <div id="calcModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head"><h3>Quick Split Calculator</h3><button class="icon-btn" data-close="calcModal">✕</button></div>
+      <div class="form-grid">
+        <input type="number" id="calcSubtotal" placeholder="Subtotal (₹)" step="0.01" min="0" value="1000" />
+        <input type="number" id="calcPeople" placeholder="People" min="1" value="4" />
+        <input type="number" id="calcTax" placeholder="GST / Tax (%)" step="0.1" min="0" value="5" />
+        <input type="number" id="calcTip" placeholder="Tip (%)" step="0.1" min="0" value="0" />
+      </div>
+      <div class="calc-result">
+        <div>Total with Tax &amp; Tip: <strong id="calcTotal">₹1,050.00</strong></div>
+        <div class="calc-per-person">Per Person: <strong id="calcPerPerson">₹262.50</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Receipt File Input -->
+  <input type="file" id="receiptFileInput" accept=".png,.jpg,.jpeg,.webp,.pdf" hidden />
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+  <!-- Scripts: Chart.js, Lenis, GSAP, Three.js, Vanta.NET -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.net.min.js"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

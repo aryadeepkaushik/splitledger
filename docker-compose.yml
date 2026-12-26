@@ -1,0 +1,15 @@
+services:
+  splitledger:
+    build: .
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    environment:
+      - SPLITLEDGER_DB=/data/expense_splitter.db
+      - FLASK_DEBUG=0
+      - HOST=0.0.0.0
+    volumes:
+      - ./data:/data
+      - ./uploads:/app/uploads
+    restart: unless-stopped
