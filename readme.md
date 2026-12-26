@@ -1,101 +1,250 @@
-SplitLedger v3
+ <p align="center">
+  <img src="static/logo.svg" alt="SplitLedger Logo" width="130">
+</p>
 
-A local-first personal finance tracker and Splitwise-style group bill splitter built with Flask, SQLite, and vanilla HTML/CSS/JS—no heavy frontend build step required.
+<h1 align="center">SplitLedger v3</h1>
 
-Features
+<p align="center">
+  <strong>Track Smarter. Split Fairly. Stay Financially Organized.</strong>
+</p>
 
-Personal Finance & Dashboard
+<p align="center">
+  A modern, local-first personal finance manager and group expense-splitting application.
+</p>
 
-Income & Net Savings: Track monthly income alongside expenses with live Net Savings (Income − Expenses).
+<p align="center">
+  Built with Python, Flask, SQLite and Vanilla JavaScript.
+</p>
 
-Budgets & Rollover: Monthly budget cap with optional unused-budget rollover from the previous month, plus per-category budget caps.
+Overview
 
-Analytics & Insights: 6-month spending trend line chart, category donut chart (Chart.js), and automatic spending insight callouts.
+SplitLedger v3 is a comprehensive personal finance management and expense-sharing application that combines individual expense tracking, intelligent budgeting, financial analytics, and Splitwise-style group bill splitting into one unified platform.
 
-Recurring Bills: Monthly recurring expenses with one-click logging and automatic due-date logging on startup.
+Designed with a local-first approach, SplitLedger provides a feature-rich financial management experience without requiring a heavyweight frontend framework or build pipeline.
 
-Multi-Currency Entry: Log expenses in INR, USD, EUR, or GBP with automatic INR conversion.
+✨ Features
 
-Search, Filter & Export: Search, sort, category filter, personal CSV export, and print-friendly report styling (window.print()).
+1. Personal Finance Management
 
-Group Bill Splitting (Splitwise Parity)
+Income & Net Savings: Track monthly income, expenses, and real-time net savings (Income − Expenses).
 
-Overall Net Balance Banner: Live cross-group + 1-on-1 friend summary showing what you owe and what you are owed.
+Smart Budgeting: Set monthly spending limits with optional unused-budget rollover from previous months.
 
-6 Split Methods:
+Category Budgets: Configure individual spending limits for different expense categories.
+
+Financial Analytics: Visualize six-month spending trends and category-wise expenditure through interactive Chart.js charts.
+
+Spending Insights: Automatically generated insights to identify spending patterns.
+
+Recurring Expenses: Manage monthly recurring bills with one-click logging and automatic due-date processing on startup.
+
+Multi-Currency Support: Record transactions in INR, USD, EUR, and GBP with automatic INR conversion.
+
+Transaction Management: Search, sort, filter, and export personal financial records.
+
+Financial Reports: Generate clean, print-friendly expense reports.
+
+2. Group Expense Splitting
+
+A comprehensive Splitwise-inspired expense-sharing system.
+
+Overall Balance Management
+
+Real-time net balance across all groups and individual friends.
+
+Consolidated overview of amounts owed and amounts receivable.
+
+Unified financial summaries across shared expenses.
+
+Six Flexible Split Methods
+
+Method
+
+Description
 
 Equal
 
-Exact rupee amounts
+Divides expenses equally among participants.
 
-Percentage (%)
+Exact
+
+Assigns specific amounts to individual members.
+
+Percentage
+
+Splits expenses using custom percentages.
 
 Shares
 
-Adjustment (±₹ offsets on top of an equal split)
+Distributes expenses according to predefined shares.
 
-Itemized line items with proportional tax/tip distribution
+Adjustment
 
-Multi-Payer Bills: Split who paid across multiple members on a single bill.
+Applies positive or negative adjustments to an equal split.
 
-Simplify Debts Toggle: Switch between minimum-transfer simplified debts and direct pairwise debts per group.
+Itemized
 
-1-on-1 Friend Splits: Quick 50/50 IOUs outside of any group, rolled into your overall net balance.
+Splits individual line items with proportional tax and tip distribution.
 
-Settlements & UPI: Record and undo settlements, with built-in UPI deep-link and payment modal.
+Advanced Group Features
 
-Collaboration & History: Bill comments, receipt uploads (PNG, JPG, WEBP, PDF with header validation), group archive/unarchive, group CSV export, and an activity/audit log.
+Multi-Payer Support: Allow multiple members to contribute towards a single bill.
 
-UX, Motion & Security
+Debt Simplification: Switch between minimum-transfer simplified settlements and direct pairwise balances.
 
-Motion Stack: Smooth scrolling (Lenis), staggered entrance animations (GSAP), interactive Vanta.NET background, and cursor spotlight hover glow—enabled by default with an auto-FPS guard, tab-visibility pause, manual toggle, and prefers-reduced-motion support.
+Friend-to-Friend Splits: Track individual 1-on-1 expenses without creating a group.
 
-Dark & Light Themes: Persistent Obsidian dark default with instant light-mode toggle.
+Settlements: Record, track, and undo payments.
 
-PWA Support: Clean geometric vector SVG logo, web manifest, and offline-capable Service Worker.
+UPI Integration: Generate UPI payment deep links with an integrated payment modal.
 
-Security: Salted password hashing (Werkzeug), X-CSRF-Token validation on mutating API routes, and .env-based secret configuration.
+Bill Comments: Collaborate through comments on shared expenses.
 
-Backup & Restore: One-click full JSON database export and restore directly from Settings.
+Receipt Attachments: Upload PNG, JPG, WEBP, and PDF receipts with file-header validation.
 
-Tech Stack
+Group Management: Archive and restore groups.
 
-Backend: Python 3.12, Flask 3, Gunicorn, SQLite (WAL mode)
+CSV Export: Export group expense records.
 
-Frontend: Vanilla HTML5, CSS3, JavaScript (ES2022)
+Activity Log: Maintain an audit trail of important financial activities.
 
-Libraries (CDN): Chart.js 4, Lenis, GSAP 3, Three.js, Vanta.NET
+3. Modern UI & Experience
 
-Container & CI: Dockerfile, Docker Compose, GitHub Actions (py_compile + unittest)
+Dark & Light Themes: Persistent Obsidian-inspired dark theme with instant light-mode switching.
 
-Quick Start (Local)
+Smooth Scrolling: Lenis-powered scrolling experience.
+
+Motion & Animations: GSAP-powered staggered entrance animations.
+
+Interactive Background: Vanta.NET animated background effects.
+
+Cursor Spotlight: Subtle interactive hover illumination.
+
+Performance Optimization: Automatic FPS monitoring, background-tab pausing, manual animation controls, and reduced-motion accessibility support.
+
+Responsive Interface: Designed for a consistent experience across different screen sizes.
+
+4. Progressive Web App (PWA)
+
+Installable Progressive Web App.
+
+Custom geometric SVG application logo.
+
+Web App Manifest configuration.
+
+Service Worker for offline-capable functionality.
+
+5. Security & Data Management
+
+Password Security: Salted password hashing using Werkzeug.
+
+CSRF Protection: X-CSRF-Token validation on mutating API endpoints.
+
+Environment Configuration: Sensitive configuration managed through .env variables.
+
+Database Reliability: SQLite with Write-Ahead Logging (WAL) mode.
+
+Backup & Restore: Full JSON database export and restoration through application settings.
+
+🛠️ Technology Stack
+
+Component
+
+Technology
+
+Backend
+
+Python 3.12, Flask 3
+
+Database
+
+SQLite (WAL Mode)
+
+Frontend
+
+HTML5, CSS3, Vanilla JavaScript (ES2022)
+
+Charts
+
+Chart.js 4
+
+Animations
+
+GSAP 3
+
+Smooth Scrolling
+
+Lenis
+
+Background Effects
+
+Three.js, Vanta.NET
+
+Production Server
+
+Gunicorn
+
+Containerization
+
+Docker, Docker Compose
+
+CI
+
+GitHub Actions
+
+Testing
+
+Python unittest
+
+🚀 Getting Started
+
+Prerequisites
+
+Python 3.12 or compatible version.
+
+Git.
+
+A modern web browser.
+
+Installation
 
 Windows (PowerShell)
 
 git clone https://github.com/aryadeepkaushik/splitledger.git
+
 cd splitledger
 
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe app.py
 
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+.venv\Scripts\python.exe app.py
 
 macOS / Linux
 
 git clone https://github.com/aryadeepkaushik/splitledger.git
+
 cd splitledger
 
 python3 -m venv .venv
+
 source .venv/bin/activate
+
 pip install -r requirements.txt
+
 python app.py
 
+Access the Application
 
-Open http://127.0.0.1:5000 in your browser. The SQLite database initializes automatically with sample seed data on first launch.
+Once the server starts, open:
 
-Environment Variables
+http://127.0.0.1:5000
 
-Copy .env.example to .env (never commit .env to Git):
+The SQLite database initializes automatically on the first launch, including sample seed data.
+
+⚙️ Environment Configuration
+
+Create a .env file in the project root using .env.example as a template.
 
 Variable
 
@@ -107,132 +256,202 @@ SECRET_KEY
 
 Random on boot
 
-Static secret used to sign Flask sessions and CSRF tokens. Generate with python -c "import secrets; print(secrets.token_hex(32))".
+Secret key used for Flask sessions and CSRF tokens.
 
 SPLITLEDGER_DB
 
 ./expense_splitter.db
 
-Path to the SQLite database file.
+SQLite database file location.
 
 HOST
 
 127.0.0.1
 
-Bind address (0.0.0.0 in Docker/cloud).
+Server bind address.
 
 PORT
 
 5000
 
-Server port.
+Application server port.
 
 FLASK_DEBUG
 
 0
 
-Set to 1 only for local development.
+Enables or disables Flask debug mode.
 
-Deployment
+Generate a secure secret key:
 
-Render (Recommended Cloud Deploy)
+python -c "import secrets; print(secrets.token_hex(32))"
 
-Push this repository to GitHub (ensure .env, .venv/, *.db, and uploads/ are ignored via .gitignore).
+Important: Use a persistent SECRET_KEY in production and never commit your .env file to version control.
 
-In Render Dashboard → New → Web Service, connect your repo and select Python 3.
+☁️ Deployment
 
-Set:
+Deploying on Render
 
-Build Command: pip install -r requirements.txt
+Push your project to GitHub.
 
-Start Command: gunicorn -w 1 --threads 4 -b 0.0.0.0:$PORT app:app
+Open the Render Dashboard.
 
-Add environment variables:
+Select New → Web Service.
 
-SECRET_KEY = your generated 64-char hex string
+Connect your GitHub repository.
 
-FLASK_DEBUG = 0
+Select the Python runtime.
 
-(Optional, with a Paid Persistent Disk mounted at /data): SPLITLEDGER_DB=/data/expense_splitter.db
+Configure the following:
 
-Click Deploy Web Service.
+Build Command
 
-Free-tier persistence note: Render's free tier uses ephemeral storage that resets on redeploy. Use Settings → Download JSON Backup regularly to back up your data, or attach a Persistent Disk mounted at /data.
+pip install -r requirements.txt
 
-Docker Compose
+Start Command
+
+gunicorn -w 1 --threads 4 -b 0.0.0.0:$PORT app:app
+
+Environment Variables
+
+SECRET_KEY=your_generated_secret_key
+FLASK_DEBUG=0
+
+Optional database configuration when using a persistent disk mounted at /data:
+
+SPLITLEDGER_DB=/data/expense_splitter.db
+
+Storage Considerations
+
+Render's free-tier filesystem is ephemeral. Local SQLite data and uploaded receipts may be lost during redeployments or instance replacement.
+
+For persistent storage, configure a suitable persistent disk. Alternatively, regularly export your database using SplitLedger's built-in JSON backup functionality.
+
+Deploying with Docker Compose
+
+Generate your environment secret:
 
 python3 -c "import secrets; print('SECRET_KEY=' + secrets.token_hex(32))" > .env
+
+Build and start the application:
+
 docker compose up -d --build
 
+Database files and receipt uploads persist in the configured ./data and ./uploads directories.
 
-Database and receipt uploads persist in ./data and ./uploads.
+⌨️ Keyboard Shortcuts
 
-Keyboard Shortcuts
-
-Key
+Shortcut
 
 Action
 
 D
 
-Dashboard view
+Open Dashboard
 
 G
 
-Groups view
+Open Groups
 
 F
 
-Friends (1-on-1) view
+Open Friends (1-on-1)
 
 S
 
-Settings & Backup view
+Open Settings & Backup
 
 N
 
-Jump to new personal expense
+Create a Personal Expense
 
 /
 
-Focus personal ledger search
+Focus Ledger Search
 
 C
 
-Open quick split calculator
+Open Quick Split Calculator
 
 Esc
 
-Close active modal
+Close Active Modal
 
-Project Structure
+📁 Project Structure
 
 splitledger/
-├── app.py                 # Flask routes, split engine, balance simplification, auth & CSRF
-├── db.py                  # SQLite WAL setup, schema migration helper, recurring auto-logger & seed data
-├── schema.sql             # 13-table database schema and indexes
+│
+├── app.py                  # Flask routes, authentication,
+│                           # split engine and balance calculations
+│
+├── db.py                   # SQLite configuration, migrations,
+│                           # recurring bills and seed data
+│
+├── schema.sql              # Database schema and indexes
+│
 ├── templates/
-│   └── index.html         # Single-page UI with modals and CDN motion stack
+│   └── index.html          # Main application interface
+│
 ├── static/
-│   ├── app.js             # Frontend state, API wiring, charts, FPS-guarded motion & shortcuts
-│   ├── style.css          # Dark/light theme, responsive grid & print report CSS
-│   ├── logo.svg           # Clean vector brand logo
-│   ├── manifest.json      # PWA manifest
-│   └── sw.js              # Offline Service Worker
+│   ├── app.js              # Frontend logic, API integration,
+│   │                       # charts, animations and shortcuts
+│   │
+│   ├── style.css           # Themes, responsive styling
+│   │                       # and print layouts
+│   │
+│   ├── logo.svg            # Application logo
+│   ├── manifest.json       # PWA configuration
+│   └── sw.js               # Service Worker
+│
 ├── tests/
-│   └── test_app.py        # Unit tests for splits and balance calculation
+│   └── test_app.py         # Unit tests
+│
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt
-└── .env.example
+├── .env.example
+└── .gitignore
 
+🧪 Running Tests
 
-Running Tests
+Run Python compilation checks:
 
 python -m py_compile app.py db.py tests/test_app.py
+
+Execute the unit test suite:
+
 python -m unittest discover -s tests
 
+🤝 Contributing
 
-Contributing & License
+Contributions, bug reports, feature requests, and suggestions are welcome.
 
-Pull requests and issues are welcome. Add your preferred license (e.g., MIT) before distributing publicly.
+To contribute:
+
+Fork the repository.
+
+Create a feature branch.
+
+Implement and test your changes.
+
+Submit a pull request.
+
+Please ensure that existing functionality and automated tests remain intact.
+
+📄 License
+
+A license has not yet been specified.
+
+Add an appropriate open-source license (such as MIT) before distributing the project publicly.
+
+<p align="center">
+  <img src="static/logo.svg" alt="SplitLedger" width="48">
+</p>
+
+<h3 align="center">SplitLedger v3</h3>
+
+<p align="center">
+  <strong>Track Smarter. Split Fairly. Stay Financially Organized.</strong>
+  <br>
+  Built with ❤️ using Flask, SQLite and Vanilla JavaScript.
+</p>
